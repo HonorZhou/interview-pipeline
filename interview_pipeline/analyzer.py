@@ -149,6 +149,6 @@ def analyze_transcript_only(
 
 > ⚠️ 此笔记由 interview-pipeline 自动生成。
 > 配置 LLM API key 以启用 AI 自动分析，或手动填写以上章节。
-> 详见: https://github.com/user/interview-pipeline
+> 详见: https://github.com/HonorZhou/interview-pipeline
 """
     return note
