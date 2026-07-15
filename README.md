@@ -6,11 +6,11 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![faster-whisper](https://img.shields.io/badge/whisper-faster--whisper-orange.svg)](https://github.com/SYSTRAN/faster-whisper)
 
-**Interview Pipeline** 是一个命令行工具，用于将面试视频自动转化为结构化分析笔记。
+## 这是什么
 
-你只需要用 OBS 录下视频，剩下的交给它：
+面试视频一键处理工具。用 OBS 录下视频面试，剩下的自动完成：
 
-```
+```bash
 interview-pipeline process interview.mkv -c 巢匠 -r ROS开发 -d 2026-06-18
 ```
 
@@ -21,93 +21,28 @@ interview-pipeline process interview.mkv -c 巢匠 -r ROS开发 -d 2026-06-18
 [4/4] Saving to Obsidian... →  面试记录-巢匠-ROS开发-2026-06-18.md
 ```
 
-## ✨ 功能
-
-- 🎬 **视频音频提取** — 支持 mkv/mp4/avi，自动使用 imageio-ffmpeg（无需安装 ffmpeg）
-- 🚀 **GPU 加速转写** — faster-whisper + CTranslate2，RTX 3050 Ti 上 46min 音频仅需 3.7 分钟
-- 🧠 **AI 面试分析** — 接入 OpenAI / DeepSeek / Ollama，自动提取面试亮点、短板、行动项
-- 📝 **Obsidian 集成** — 结构化笔记直接写入 Obsidian vault，含转写原文和元数据
-- 📊 **投递跟踪** — 可选 xlsx 投递记录表更新
-- 👁️ **Watch 模式** — 监控 OBS 输出目录，新视频自动处理
-- 🌐 **GFW 友好** — 内置 HF Mirror，国内直连下载模型
-
-## 📦 安装
-
-```bash
-pip install interview-pipeline
-
-# GPU 加速（可选）
-pip install interview-pipeline[gpu]
-```
-
-### 依赖
-
-| 组件 | 用途 | 必需 |
-|------|------|:---:|
-| faster-whisper | 语音转写 | ✅ |
-| imageio-ffmpeg | 音频提取 | ✅ |
-| openai | LLM 分析 | ⚠️ 可选 |
-| openpyxl | xlsx 投递表 | ⚠️ 可选 |
-| nvidia-cublas-cu12 | GPU 加速 | ⚠️ 可选 |
-
-## 🚀 快速开始
-
-### 1. 初始化配置
-
-```bash
-interview-pipeline config --init
-```
-
-编辑 `~/.interview-pipeline/config.yaml`：
-
-```yaml
-whisper:
-  model: medium        # 中文面试推荐 medium
-  device: auto         # 自动检测 GPU
-  language: zh
-
-llm:
-  provider: deepseek   # openai / deepseek / ollama
-  api_key: ${DEEPSEEK_API_KEY}
-  base_url: https://api.deepseek.com/v1
-  model: deepseek-chat
-
-obsidian:
-  vault_path: ~/Documents/Obsidian Vault
-  output_dir: 03-职业规划
-```
-
-### 2. 处理面试视频
-
-```bash
-# 完整流程
-interview-pipeline process interview.mkv \
-  --company 巢匠 \
-  --role ROS开发工程师 \
-  --date 2026-06-18
-
-# 仅提取音频
-interview-pipeline extract interview.mkv
-
-# 仅转写
-interview-pipeline transcribe audio.wav --model medium --device cuda
-
-# 监控 OBS 输出目录
-interview-pipeline watch ~/Videos/OBS/
-```
-
-### 3. 输出
+## 输出
 
 ```
 Obsidian Vault/03-职业规划/
 ├── 面试记录-巢匠-ROS开发工程师-2026-06-18.md    ← AI 分析笔记
 ├── 面试音频-巢匠-2026-06-18.wav                 ← 音频归档
 ├── 面试音频-巢匠-2026-06-18_transcript.json     ← 结构化转写
-├── 面试音频-巢匠-2026-06-18_transcript.txt      ← 纯文本转写
-└── 面试音频-巢匠-2026-06-18_transcript_meta.json ← 元数据
+└── 面试音频-巢匠-2026-06-18_transcript.txt      ← 纯文本转写
 ```
 
-## ⚡ 性能
+## 安装
+
+```bash
+pip install interview-pipeline
+
+# GPU 加速（Windows 必装 nvidia-cublas-cu12）
+pip install interview-pipeline[gpu]
+```
+
+⚠️ **Windows 用户必读**：安装 `nvidia-cublas-cu12` 后 CUDA DLL 不会自动注册，详见 [Gotchas → Windows CUDA DLL](references/gotchas.md#windows-cuda-dll)。
+
+## ⚡ 模型选择
 
 | 模型 | 大小 | GPU (RTX 3050 Ti) | CPU | 中文质量 |
 |------|------|:---:|:---:|:---:|
@@ -115,31 +50,54 @@ Obsidian Vault/03-职业规划/
 | `medium` | ~1.5GB | ~25x RTF | ~3x RTF | 🟢 **推荐** |
 | `large-v3` | ~3GB | ~10x RTF | ~1x RTF | 🟢 最佳 |
 
-46 分钟面试：medium + GPU ≈ **3.7 分钟**，RTF 12.7x
+46 分钟面试：medium + GPU ≈ **3.7 分钟**。
 
-## 🛠️ 命令参考
+## 🕳️ 常见坑
 
-| 命令 | 说明 |
-|------|------|
-| `process` | 完整流程：提取 → 转写 → 分析 → 保存 |
-| `extract` | 仅从视频提取音频 |
-| `transcribe` | 仅转写音频 |
-| `config` | 管理配置文件 |
-| `watch` | 监控目录，新视频自动处理 |
+| 症状 | 原因 | 解决 |
+|------|------|------|
+| 转写 hang，0% CPU | 模型下载被墙 | `export HF_ENDPOINT=https://hf-mirror.com` |
+| `cublas64_12.dll not found` | CUDA DLL 未注册 | `pip install nvidia-cublas-cu12` + 注册 DLL |
+| `detect_gpu()` 返回 True 但转写报错 | CTranslate2 懒加载，构造时不做 CUDA 初始化 | 安装 `nvidia-cublas-cu12` |
+| 转写结果只有一半 | OBS 还在写文件，pipeline 提前开始读 | 等待文件大小稳定后再处理 |
+
+完整坑点清单：[references/gotchas.md](references/gotchas.md)
+
+## 🤖 AI Agent 集成
+
+本仓库包含 Claude Code / Hermes 兼容的 [SKILL.md](SKILL.md)，支持：
+
+- **渐进式触发**：当 Agent 检测到面试视频时自动激活
+- **Gotchas 注入**：执行前加载已知坑点，避免重复踩坑
+- **记忆机制**：`~/.interview-pipeline/history.jsonl` 记录运行历史，支持跨面试模式分析
+- **环境归因**：[references/environment-attribution.md](references/environment-attribution.md) 区分个人短板与环境约束
+
+## 📁 仓库结构
+
+```
+interview-pipeline/
+├── SKILL.md                      # AI Agent skill 入口
+├── README.md                     # 人类阅读文档
+├── interview_pipeline/           # Python 包
+│   ├── cli.py                    # 5 个子命令: process/extract/transcribe/config/watch
+│   ├── extractor.py              # 音频提取 (imageio-ffmpeg)
+│   ├── transcriber.py            # GPU/CPU 转写 (faster-whisper)
+│   ├── analyzer.py               # LLM 分析 (OpenAI/DeepSeek/Ollama)
+│   ├── obsidian.py               # Obsidian vault 集成
+│   └── config.py                 # YAML 配置管理
+├── references/                   # 参考资料（Agent 按需加载）
+│   ├── gotchas.md                # 完整坑点清单
+│   ├── environment-attribution.md # 环境归因框架
+│   └── xlsx-recreation-schema.md # 投递表重建 schema
+├── templates/
+│   └── interview_note.md         # 分析笔记模板
+└── scripts/
+    └── run_pipeline.sh           # 快速命令行编排
+```
 
 ## 🌐 国内使用
 
 自动设置 HF Mirror (`https://hf-mirror.com`) 下载模型，无需科学上网。
-
-如果 GPU 转写报 `cublas64_12.dll` 错误：
-
-```bash
-pip install nvidia-cublas-cu12
-```
-
-## 🤝 贡献
-
-欢迎 Issue 和 PR！
 
 ## 📄 License
 
